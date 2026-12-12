@@ -1,13 +1,13 @@
 <div class="week-head">
   <div class="links">
-    <a routerLink="/program" class="btn secondary">Edit week template</a>
-    <a routerLink="/prs" class="btn secondary">PRs</a>
+    <a routerLink="/program" class="btn secondary">Weekschema aanpassen</a>
+    <a routerLink="/prs" class="btn secondary">Records</a>
   </div>
 </div>
 
 <div class="day-slider-wrap">
-  <button type="button" class="week-arrow" (click)="prevWeek()" aria-label="Previous week">←</button>
-  <div class="day-strip" #dayStrip role="tablist" aria-label="Choose day of week">
+  <button type="button" class="week-arrow" (click)="prevWeek()" aria-label="Vorige week">←</button>
+  <div class="day-strip" #dayStrip role="tablist" aria-label="Kies een dag">
     @for (d of days; track d) {
       <button
         type="button"
@@ -24,26 +24,35 @@
       </button>
     }
   </div>
-  <button type="button" class="week-arrow" (click)="nextWeek()" aria-label="Next week">→</button>
+  <button type="button" class="week-arrow" (click)="nextWeek()" aria-label="Volgende week">→</button>
 </div>
 
 <p class="week-caption">
   <span class="cap-label">Week</span>
   <span class="cap-range">{{ weekRangeLabel() }}</span>
-  <button type="button" class="link" (click)="goToToday()">Today</button>
+  <button type="button" class="link" (click)="goToToday()">Vandaag</button>
+  <button
+    type="button"
+    class="help-btn"
+    [class.active]="showIntro()"
+    [attr.aria-expanded]="showIntro()"
+    aria-label="Uitleg tonen"
+    (click)="toggleIntro()"
+  >?</button>
 </p>
 
 @let day = selectedDay();
 
-@if (hasStartedWorkout(day)) {
-  <p class="intro">
-    Swipe the <strong>day strip</strong> to pick a weekday (defaults to <strong>today</strong>). Use ← → to change the calendar week. <strong>Weights and cardio</strong> save automatically shortly after you stop typing; tap <strong>Save now</strong> to write to the cloud immediately. Tap <strong>Complete</strong> when you finish an exercise — it moves to the bottom and the next one stays on top with a <strong>Next</strong> label. For strength we show
-    <strong>last week</strong> and <strong>best ever</strong> per set; for cardio, duration (minutes) with last week and longest logged.
-  </p>
-} @else {
-  <p class="intro intro-gate">
-    Pick the day you’re training above, then tap <strong>Start workout</strong> when you’re ready. Your plan stays hidden until then — a small ritual to get in the zone.
-  </p>
+@if (showIntro()) {
+  <div class="intro">
+    <p>
+      Kies een dag in de strook hierboven (standaard <strong>vandaag</strong>), en wissel van week met ← →.
+      Gewichten en cardio worden <strong>automatisch opgeslagen</strong> terwijl je typt.
+      Tik op <strong>Klaar</strong> als je een oefening af hebt: ze schuift naar onderen en de volgende krijgt het label <strong>Volgende</strong>.
+      Bij elke set zie je wat je <strong>vorige week</strong> deed en je <strong>record</strong>.
+    </p>
+    <button type="button" class="intro-close" (click)="dismissIntro()">Begrepen</button>
+  </div>
 }
 
 <section class="day-card">
@@ -53,30 +62,56 @@
       <span class="subdate">{{ chipDateLabel(day) }}</span>
     </div>
     @if (program()[day].length > 0 && hasStartedWorkout(day)) {
-      <button type="button" class="primary" [disabled]="savingDay() === day" (click)="saveDay(day)">
-        {{ savingDay() === day ? 'Saving…' : 'Save now' }}
-      </button>
+      @switch (saveState(day)) {
+        @case ('pending') {
+          <span class="save-status pending">Opslaan…</span>
+        }
+        @case ('saving') {
+          <span class="save-status pending">Opslaan…</span>
+        }
+        @case ('saved') {
+          <span class="save-status saved">Opgeslagen ✓</span>
+        }
+        @case ('error') {
+          <button type="button" class="save-status error" (click)="saveDay(day)">
+            Niet opgeslagen · opnieuw
+          </button>
+        }
+      }
     }
   </header>
 
   @if (program()[day].length === 0) {
-    <p class="empty-day">No exercises for {{ dayLabel(day) }}. Add them in <a routerLink="/program">Edit week template</a>.</p>
+    <p class="empty-day">Geen oefeningen op {{ dayLabel(day).toLowerCase() }}. Voeg ze toe via <a routerLink="/program">Weekschema aanpassen</a>.</p>
   } @else if (!hasStartedWorkout(day)) {
     <div class="workout-gate">
-      <p class="gate-eyebrow">You showed up</p>
-      <h3 class="gate-title">Ready to train {{ dayLabel(day) }}?</h3>
+      <p class="gate-eyebrow">Je bent er</p>
+      <h3 class="gate-title">Klaar voor {{ dayLabel(day).toLowerCase() }}?</h3>
       <p class="gate-lead">
-        Lock in for this session. Once you start, your full plan — names, sets, and logging — opens up.
+        Focus op deze sessie. Zodra je start, zie je je volledige plan: oefeningen, sets en logboek.
       </p>
-      <p class="gate-count">{{ plannedExerciseLabel(day) }} for this day.</p>
-      <button type="button" class="gate-start" (click)="startWorkout(day)">Start workout</button>
+      <p class="gate-count">{{ plannedExerciseLabel(day) }} gepland.</p>
+      <button type="button" class="gate-start" (click)="startWorkout(day)">Start training</button>
     </div>
   } @else {
+    @let progress = dayProgress(day);
+    <div class="progress" role="progressbar" [attr.aria-valuenow]="progress.done" aria-valuemin="0" [attr.aria-valuemax]="progress.total">
+      <div class="progress-text">
+        <span><strong>{{ progress.done }}</strong> / {{ progress.total }} oefeningen klaar</span>
+        @if (progress.done === progress.total) {
+          <span class="progress-done">Training voltooid 💪</span>
+        }
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" [style.width.%]="progress.total ? (progress.done / progress.total) * 100 : 0"></div>
+      </div>
+    </div>
+
     @let sortedEx = exercisesSortedForDay(day);
     @let splitIdx = firstCompletedSortIndex(sortedEx, day);
     @for (ex of sortedEx; track ex.exerciseKey; let i = $index) {
       @if (splitIdx > 0 && i === splitIdx) {
-        <div class="completed-divider" role="separator" aria-label="Completed exercises">Completed</div>
+        <div class="completed-divider" role="separator" aria-label="Voltooide oefeningen">Klaar</div>
       }
       <div class="exercise-block" [class.exercise-done]="isExerciseComplete(day, ex)">
         <div class="exercise-head">
@@ -85,7 +120,7 @@
               <h3>{{ ex.name }}</h3>
               <div class="title-meta">
                 @if (isNextUp(day, ex)) {
-                  <span class="next-pill" aria-hidden="true">Next</span>
+                  <span class="next-pill" aria-hidden="true">Volgende</span>
                 }
                 @if (resolvedExerciseKind(ex) === 'cardio') {
                   <span class="kind-pill cardio">Cardio</span>
@@ -99,7 +134,7 @@
               [attr.aria-pressed]="isExerciseComplete(day, ex)"
               (click)="toggleExerciseComplete(day, ex)"
             >
-              {{ isExerciseComplete(day, ex) ? 'Completed' : 'Complete' }}
+              {{ isExerciseComplete(day, ex) ? 'Klaar ✓' : 'Klaar' }}
             </button>
           </div>
           @if (ex.notes?.trim()) {
@@ -107,67 +142,75 @@
           }
         </div>
         @if (resolvedExerciseKind(ex) === 'cardio') {
+          @let lastMin = lastWeekCardioMinutes(day, ex.exerciseKey);
+          @let bestMin = bestCardioMinutes(day, ex.exerciseKey);
+          @let curMin = getCardioMinutes(day, ex);
           <div class="cardio-block">
-            <div class="set-col cardio-col">
-              <span class="set-label">Duration</span>
-              <input
-                type="text"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                min="0"
-                step="1"
-                [ngModel]="getCardioMinutes(day, ex)"
-                (ngModelChange)="setCardioMinutes(day, ex, $event)"
-              />
-              <span class="unit">min</span>
-              <div class="hints">
-                @if (lastWeekCardioMinutes(day, ex.exerciseKey) != null) {
-                  <span class="hint last"
-                    >Last week: <strong>{{ lastWeekCardioMinutes(day, ex.exerciseKey) }}</strong> min</span
-                  >
-                } @else {
-                  <span class="hint muted">No log last week</span>
-                }
-                @if (bestCardioMinutes(ex.exerciseKey) != null) {
-                  <span class="hint pr"
-                    >Longest logged: <strong>{{ bestCardioMinutes(ex.exerciseKey) }}</strong> min</span
-                  >
-                } @else {
-                  <span class="hint muted">No history yet</span>
-                }
+            <div class="set-col" [class.is-pr]="curMin != null && bestMin != null && curMin > bestMin">
+              <span class="set-label">Duur</span>
+              <div class="input-row">
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  autocomplete="off"
+                  [placeholder]="lastMin ?? '0'"
+                  [ngModel]="curMin"
+                  (ngModelChange)="setCardioMinutes(day, ex, $event)"
+                />
+                <span class="unit">min</span>
               </div>
+              @if (curMin != null && bestMin != null && curMin > bestMin) {
+                <span class="pr-badge">🏆 Nieuw record</span>
+              } @else if (lastMin != null || bestMin != null) {
+                <span class="hint">
+                  @if (lastMin != null) {
+                    <span class="hint-last">vorige <strong>{{ lastMin }}</strong></span>
+                  }
+                  @if (lastMin != null && bestMin != null) {
+                    <span class="sep">·</span>
+                  }
+                  @if (bestMin != null) {
+                    <span class="hint-pr">PR <strong>{{ bestMin }}</strong></span>
+                  }
+                </span>
+              }
             </div>
           </div>
         } @else {
           <div class="sets-grid">
             @for (si of setIndexes(ex); track si) {
-              <div class="set-col">
+              @let lastKg = lastWeekSetKg(day, ex.exerciseKey, si);
+              @let bestKg = bestEverSetKg(day, ex.exerciseKey, si);
+              @let curKg = getStrengthWeight(day, ex, si);
+              <div class="set-col" [class.is-pr]="curKg != null && bestKg != null && curKg > bestKg">
                 <span class="set-label">Set {{ si + 1 }}</span>
-                <input
-                  type="text"
-                  inputmode="decimal"
-                  min="0"
-                  step="0.5"
-                  [ngModel]="getStrengthWeight(day, ex, si)"
-                  (ngModelChange)="setStrengthWeight(day, ex, si, $event)"
-                />
-                <span class="unit">kg</span>
-                <div class="hints">
-                  @if (lastWeekSetKg(day, ex.exerciseKey, si) != null) {
-                    <span class="hint last"
-                      >Last week: <strong>{{ lastWeekSetKg(day, ex.exerciseKey, si) }}</strong> kg</span
-                    >
-                  } @else {
-                    <span class="hint muted">No log last week</span>
-                  }
-                  @if (bestEverSetKg(ex.exerciseKey, si) != null) {
-                    <span class="hint pr"
-                      >Best ever: <strong>{{ bestEverSetKg(ex.exerciseKey, si) }}</strong> kg</span
-                    >
-                  } @else {
-                    <span class="hint muted">No history yet</span>
-                  }
+                <div class="input-row">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [placeholder]="lastKg ?? '0'"
+                    [ngModel]="curKg"
+                    (ngModelChange)="setStrengthWeight(day, ex, si, $event)"
+                  />
+                  <span class="unit">kg</span>
                 </div>
+                @if (curKg != null && bestKg != null && curKg > bestKg) {
+                  <span class="pr-badge">🏆 Nieuw record</span>
+                } @else if (lastKg != null || bestKg != null) {
+                  <span class="hint">
+                    @if (lastKg != null) {
+                      <span class="hint-last">vorige <strong>{{ lastKg }}</strong></span>
+                    }
+                    @if (lastKg != null && bestKg != null) {
+                      <span class="sep">·</span>
+                    }
+                    @if (bestKg != null) {
+                      <span class="hint-pr">PR <strong>{{ bestKg }}</strong></span>
+                    }
+                  </span>
+                }
               </div>
             }
           </div>

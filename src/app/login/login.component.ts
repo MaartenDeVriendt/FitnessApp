@@ -35,7 +35,7 @@ export class LoginComponent {
       }
       await this.router.navigateByUrl('/week');
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Authentication failed.';
+      const msg = e instanceof Error ? e.message : 'Aanmelden mislukt.';
       this.error.set(msg);
     } finally {
       this.busy.set(false);

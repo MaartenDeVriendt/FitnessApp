@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
@@ -34,6 +35,7 @@ import {
   mondayOfWeekContaining,
   shortDayLabel,
   sundayOfWeek,
+  weekLogDocId,
 } from '../weekly/weekly-utils';
 import type { WeekDayLogWithId } from '../models/weekly.models';
 import { FormsModule } from '@angular/forms';
@@ -57,6 +59,17 @@ function emptyLogsRecord(): Record<DayOfWeek, WeekDayLogWithId | null> {
 }
 
 const WORKOUT_GATE_STORAGE_PREFIX = 'fitness_workout_gate_v1';
+const INTRO_DISMISSED_KEY = 'fitness_intro_dismissed_v1';
+
+export type SaveState = 'pending' | 'saving' | 'saved' | 'error';
+
+function readIntroDismissed(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(INTRO_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 @Component({
   selector: 'app-week-view',
@@ -100,18 +113,27 @@ export class WeekViewComponent {
     },
   );
 
-  readonly setBests = toSignal(
-    this.weeklyService.allWeekLogs$().pipe(map((logs) => this.weeklyService.computeBestPerExerciseSet(logs))),
-    { initialValue: new Map<string, number[]>() },
-  );
+  private readonly allLogs = toSignal(this.weeklyService.allWeekLogs$(), {
+    initialValue: [] as WeekDayLogWithId[],
+  });
 
-  readonly cardioBests = toSignal(
-    this.weeklyService.allWeekLogs$().pipe(map((logs) => this.weeklyService.computeBestCardioMinutes(logs))),
-    { initialValue: new Map<string, number>() },
-  );
+  /**
+   * Records from every logged session except the one on screen, so typing a heavier
+   * weight than ever before can be flagged as a new record (and the PR hint doesn't
+   * just echo what you typed after auto-save).
+   */
+  private readonly bestsExcludingSelected = computed(() => {
+    const currentId = weekLogDocId(this.weekMonday(), this.selectedDay());
+    const others = this.allLogs().filter((l) => l.id !== currentId);
+    return {
+      sets: this.weeklyService.computeBestPerExerciseSet(others),
+      cardio: this.weeklyService.computeBestCardioMinutes(others),
+    };
+  });
 
   readonly draft = signal<DraftMap>({});
-  readonly savingDay = signal<DayOfWeek | null>(null);
+  private readonly saveStates = signal<Partial<Record<DayOfWeek, SaveState>>>({});
+  readonly showIntro = signal(!readIntroDismissed());
 
   readonly days = DAYS;
   dayLabel = dayLabel;
@@ -136,7 +158,10 @@ export class WeekViewComponent {
 
     effect(() => {
       this.weekMonday();
-      untracked(() => this.clearAllAutosaveTimers());
+      untracked(() => {
+        this.clearAllAutosaveTimers();
+        this.saveStates.set({});
+      });
     });
 
     this.destroyRef.onDestroy(() => this.clearAllAutosaveTimers());
@@ -160,6 +185,7 @@ export class WeekViewComponent {
     if (this.program()[day].length === 0) return;
     const weekKey = formatLocalDate(this.weekMonday());
     this.clearAutosaveTimer(day);
+    this.setSaveState(day, 'pending');
     const t = setTimeout(() => {
       this.autosaveTimers.delete(day);
       if (formatLocalDate(this.weekMonday()) !== weekKey) return;
@@ -174,6 +200,33 @@ export class WeekViewComponent {
     } catch (e) {
       console.error('Auto-save failed', e);
     }
+  }
+
+  saveState(day: DayOfWeek): SaveState | null {
+    return this.saveStates()[day] ?? null;
+  }
+
+  private setSaveState(day: DayOfWeek, state: SaveState): void {
+    this.saveStates.update((m) => ({ ...m, [day]: state }));
+  }
+
+  toggleIntro(): void {
+    if (this.showIntro()) this.dismissIntro();
+    else this.showIntro.set(true);
+  }
+
+  dismissIntro(): void {
+    this.showIntro.set(false);
+    try {
+      localStorage.setItem(INTRO_DISMISSED_KEY, '1');
+    } catch {
+      /* private mode: just hide for this session */
+    }
+  }
+
+  dayProgress(day: DayOfWeek): { done: number; total: number } {
+    const prog = this.program()[day];
+    return { done: prog.filter((ex) => this.isExerciseComplete(day, ex)).length, total: prog.length };
   }
 
   setIndexes(ex: ProgramExercise): number[] {
@@ -219,11 +272,11 @@ export class WeekViewComponent {
 
   plannedExerciseLabel(day: DayOfWeek): string {
     const n = this.plannedExerciseCount(day);
-    return n === 1 ? '1 exercise lined up' : `${n} exercises lined up`;
+    return n === 1 ? '1 oefening' : `${n} oefeningen`;
   }
 
   chipDateLabel(day: DayOfWeek): string {
-    return dateForWeekday(this.weekMonday(), day).toLocaleDateString(undefined, {
+    return dateForWeekday(this.weekMonday(), day).toLocaleDateString('nl-BE', {
       month: 'short',
       day: 'numeric',
     });
@@ -236,7 +289,8 @@ export class WeekViewComponent {
   weekRangeLabel(): string {
     const mon = this.weekMonday();
     const sun = sundayOfWeek(mon);
-    return `${formatLocalDate(mon)} → ${formatLocalDate(sun)}`;
+    const fmt = (d: Date) => d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
+    return `${fmt(mon)} – ${fmt(sun)}`;
   }
 
   prevWeek(): void {
@@ -269,10 +323,12 @@ export class WeekViewComponent {
     return `${day}_${exerciseKey}`;
   }
 
-  getStrengthWeight(day: DayOfWeek, ex: ProgramExercise, setIdx: number): number {
+  /** `null` when nothing is logged yet, so the field is empty instead of showing 0. */
+  getStrengthWeight(day: DayOfWeek, ex: ProgramExercise, setIdx: number): number | null {
     const e = this.draft()[this.draftKey(day, ex.exerciseKey)];
-    if (e?.kind !== 'strength') return 0;
-    return e.weights[setIdx] ?? 0;
+    if (e?.kind !== 'strength') return null;
+    const v = e.weights[setIdx];
+    return v ? v : null;
   }
 
   setStrengthWeight(day: DayOfWeek, ex: ProgramExercise, setIdx: number, value: number | string): void {
@@ -291,10 +347,10 @@ export class WeekViewComponent {
     this.queueAutosave(day);
   }
 
-  getCardioMinutes(day: DayOfWeek, ex: ProgramExercise): number {
+  getCardioMinutes(day: DayOfWeek, ex: ProgramExercise): number | null {
     const e = this.draft()[this.draftKey(day, ex.exerciseKey)];
-    if (e?.kind !== 'cardio') return 0;
-    return e.minutes;
+    if (e?.kind !== 'cardio') return null;
+    return e.minutes ? e.minutes : null;
   }
 
   setCardioMinutes(day: DayOfWeek, ex: ProgramExercise, value: number | string): void {
@@ -312,7 +368,7 @@ export class WeekViewComponent {
     const ex = prev?.exercises.find((e) => e.exerciseKey === exerciseKey);
     if (!ex || ex.kind === 'cardio' || !ex.sets?.length) return null;
     const v = ex.sets[setIdx];
-    return v != null ? v : null;
+    return v ? v : null;
   }
 
   lastWeekCardioMinutes(day: DayOfWeek, exerciseKey: string): number | null {
@@ -321,18 +377,20 @@ export class WeekViewComponent {
     if (!ex || ex.kind !== 'cardio' || ex.durationMinutes == null || !Number.isFinite(ex.durationMinutes)) {
       return null;
     }
-    return ex.durationMinutes;
+    return ex.durationMinutes || null;
   }
 
-  bestEverSetKg(exerciseKey: string, setIdx: number): number | null {
-    const row = this.setBests().get(exerciseKey);
+  bestEverSetKg(day: DayOfWeek, exerciseKey: string, setIdx: number): number | null {
+    if (day !== this.selectedDay()) return null;
+    const row = this.bestsExcludingSelected().sets.get(exerciseKey);
     if (!row) return null;
     const v = row[setIdx];
     return v != null && v > 0 ? v : null;
   }
 
-  bestCardioMinutes(exerciseKey: string): number | null {
-    const v = this.cardioBests().get(exerciseKey);
+  bestCardioMinutes(day: DayOfWeek, exerciseKey: string): number | null {
+    if (day !== this.selectedDay()) return null;
+    const v = this.bestsExcludingSelected().cardio.get(exerciseKey);
     return v != null && v > 0 ? v : null;
   }
 
@@ -383,14 +441,11 @@ export class WeekViewComponent {
   }
 
   async saveDay(day: DayOfWeek): Promise<void> {
-    const prog = this.program()[day];
-    if (prog.length === 0) return;
-    this.clearAutosaveTimer(day);
-    this.savingDay.set(day);
+    if (this.program()[day].length === 0) return;
     try {
       await this.persistDay(day);
-    } finally {
-      this.savingDay.set(null);
+    } catch (e) {
+      console.error('Save failed', e);
     }
   }
 
@@ -426,7 +481,14 @@ export class WeekViewComponent {
   private async persistDay(day: DayOfWeek): Promise<void> {
     this.clearAutosaveTimer(day);
     const exercises = this.logExercisesFromDraft(day);
-    await this.weeklyService.saveWeekDayLog(this.weekMonday(), day, exercises);
+    this.setSaveState(day, 'saving');
+    try {
+      await this.weeklyService.saveWeekDayLog(this.weekMonday(), day, exercises);
+      this.setSaveState(day, 'saved');
+    } catch (e) {
+      this.setSaveState(day, 'error');
+      throw e;
+    }
   }
 
   private scrollActiveDayIntoView(): void {

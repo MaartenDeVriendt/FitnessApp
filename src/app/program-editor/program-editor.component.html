@@ -1,11 +1,11 @@
 <div class="head">
-  <h1>Edit week template</h1>
-  <a routerLink="/week" class="back">← Back</a>
+  <h1>Weekschema aanpassen</h1>
+  <a routerLink="/week" class="back">← Terug</a>
 </div>
 
 <p class="hint">
-  Pick a <strong>day</strong> from the dropdown to edit that day’s plan. Add <strong>strength</strong> lifts with a chosen number of sets, or <strong>cardio</strong> for duration on the
-  <a routerLink="/week">Today</a> tab.
+  Kies een <strong>dag</strong> om het plan van die dag aan te passen. Voeg <strong>kracht</strong>oefeningen toe met een aantal sets, of <strong>cardio</strong> waarvan je de duur logt op
+  <a routerLink="/week">Vandaag</a>.
 </p>
 
 @if (message()) {
@@ -13,16 +13,16 @@
 }
 
 <div class="day-picker-bar">
-  <button type="button" class="day-nav" (click)="prevEditorDay()" aria-label="Previous day">←</button>
+  <button type="button" class="day-nav" (click)="prevEditorDay()" aria-label="Vorige dag">←</button>
   <label class="day-picker">
-    <span class="picker-label-text">Day</span>
+    <span class="picker-label-text">Dag</span>
     <select [ngModel]="selectedDay()" (ngModelChange)="onSelectDay($event)">
       @for (d of days; track d) {
         <option [ngValue]="d">{{ dayLabel(d) }} · {{ exerciseCountLabel(d) }}</option>
       }
     </select>
   </label>
-  <button type="button" class="day-nav" (click)="nextEditorDay()" aria-label="Next day">→</button>
+  <button type="button" class="day-nav" (click)="nextEditorDay()" aria-label="Volgende dag">→</button>
 </div>
 
 @let day = selectedDay();
@@ -32,26 +32,26 @@
       <h2>{{ dayLabel(day) }}</h2>
     </div>
     @if (draft()[day].length === 0) {
-      <p class="empty">Rest day — or add exercises below.</p>
+      <p class="empty">Rustdag, of voeg hieronder oefeningen toe.</p>
     } @else {
       <ul>
         @for (ex of draft()[day]; track ex.exerciseKey) {
           <li class="ex-card" [id]="'program-ex-' + ex.exerciseKey">
             <div class="ex-row">
               <label class="field grow">
-                <span class="field-label">Name</span>
+                <span class="field-label">Naam</span>
                 <input
                   type="text"
                   [ngModel]="ex.name"
                   (ngModelChange)="updateName(day, ex.exerciseKey, $event)"
-                  placeholder="e.g. Back squat or Treadmill"
+                  placeholder="bv. Squat of Loopband"
                 />
               </label>
-              <button type="button" class="remove" (click)="removeExercise(day, ex.exerciseKey)">Remove</button>
+              <button type="button" class="remove" (click)="removeExercise(day, ex.exerciseKey)">Verwijderen</button>
             </div>
             <div class="opts-row">
               <label class="field compact">
-                <span class="field-label">Type</span>
+                <span class="field-label">Soort</span>
                 <select
                   [ngModel]="ex.kind === 'cardio' ? 'cardio' : 'strength'"
                   (ngModelChange)="updateKind(day, ex.exerciseKey, $event)"
@@ -78,12 +78,12 @@
               }
             </div>
             <label class="field notes-field">
-              <span class="field-label">Notes</span>
+              <span class="field-label">Notities</span>
               <textarea
                 rows="2"
                 [ngModel]="ex.notes ?? ''"
                 (ngModelChange)="updateNotes(day, ex.exerciseKey, $event)"
-                placeholder="Optional: tempo, pace, heart rate…"
+                placeholder="Optioneel: tempo, hartslag…"
               ></textarea>
             </label>
           </li>
@@ -91,10 +91,10 @@
       </ul>
     }
     <div class="day-actions">
-      <button type="button" class="add-exercise" (click)="addExercise(day)">+ Add exercise</button>
+      <button type="button" class="add-exercise" (click)="addExercise(day)">+ Oefening toevoegen</button>
     </div>
 </section>
 
 <div class="footer">
-  <button type="button" class="save" [disabled]="busy()" (click)="save()">{{ busy() ? 'Saving…' : 'Save template' }}</button>
+  <button type="button" class="save" [disabled]="busy()" (click)="save()">{{ busy() ? 'Opslaan…' : 'Schema opslaan' }}</button>
 </div>

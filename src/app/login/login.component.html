@@ -1,6 +1,6 @@
 <div class="login">
-  <h1>{{ mode() === 'login' ? 'Sign in' : 'Create account' }}</h1>
-  <p class="hint">Firebase Auth (email / password). Data stays under your UID in Firestore.</p>
+  <h1>{{ mode() === 'login' ? 'Aanmelden' : 'Account aanmaken' }}</h1>
+  <p class="hint">Meld je aan met je e-mailadres en wachtwoord. Je gegevens blijven privé in je eigen account.</p>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -9,22 +9,22 @@
   <form (ngSubmit)="submit()" #f="ngForm">
     @if (mode() === 'signup') {
       <label>
-        Display name (optional)
+        Naam (optioneel)
         <input name="displayName" [(ngModel)]="displayName" type="text" autocomplete="name" />
       </label>
     }
     <label>
-      Email
+      E-mail
       <input name="email" [(ngModel)]="email" type="email" required autocomplete="email" />
     </label>
     <label>
-      Password
+      Wachtwoord
       <input name="password" [(ngModel)]="password" type="password" required minlength="6" autocomplete="current-password" />
     </label>
-    <button type="submit" [disabled]="!f.valid || busy()">{{ mode() === 'login' ? 'Sign in' : 'Sign up' }}</button>
+    <button type="submit" [disabled]="!f.valid || busy()">{{ mode() === 'login' ? 'Aanmelden' : 'Registreren' }}</button>
   </form>
 
   <button type="button" class="linkish" (click)="toggleMode()">
-    {{ mode() === 'login' ? 'Need an account? Sign up' : 'Have an account? Sign in' }}
+    {{ mode() === 'login' ? 'Nog geen account? Registreer' : 'Al een account? Meld je aan' }}
   </button>
 </div>

@@ -8,17 +8,17 @@
         [class.open]="menuOpen()"
         [attr.aria-expanded]="menuOpen()"
         aria-controls="mobile-nav"
-        [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+        [attr.aria-label]="menuOpen() ? 'Menu sluiten' : 'Menu openen'"
         (click)="toggleMenu()"
       >
         <span class="menu-icon" aria-hidden="true"></span>
       </button>
-      <nav class="nav-desktop" aria-label="Main">
-        <a routerLink="/week" routerLinkActive="active">Today</a>
-        <a routerLink="/program" routerLinkActive="active">Week template</a>
-        <a routerLink="/prs" routerLinkActive="active">PRs</a>
-        <a routerLink="/profile" routerLinkActive="active">Profile</a>
-        <button type="button" class="ghost" (click)="logout()">Sign out</button>
+      <nav class="nav-desktop" aria-label="Hoofdmenu">
+        <a routerLink="/week" routerLinkActive="active">Vandaag</a>
+        <a routerLink="/program" routerLinkActive="active">Weekschema</a>
+        <a routerLink="/prs" routerLinkActive="active">Records</a>
+        <a routerLink="/profile" routerLinkActive="active">Profiel</a>
+        <button type="button" class="ghost" (click)="logout()">Afmelden</button>
       </nav>
     </header>
 
@@ -36,18 +36,18 @@
     >
       <div class="drawer-top">
         <span class="drawer-label">Menu</span>
-        <button type="button" class="drawer-close" aria-label="Close menu" (click)="closeMenu()">×</button>
+        <button type="button" class="drawer-close" aria-label="Menu sluiten" (click)="closeMenu()">×</button>
       </div>
       @if (currentRouteLabel(); as tab) {
-        <p class="drawer-current">Now: <strong>{{ tab }}</strong></p>
+        <p class="drawer-current">Nu: <strong>{{ tab }}</strong></p>
       }
-      <nav class="drawer-nav" aria-label="Main">
-        <a routerLink="/week" routerLinkActive="active" (click)="closeMenu()">Today</a>
-        <a routerLink="/program" routerLinkActive="active" (click)="closeMenu()">Week template</a>
-        <a routerLink="/prs" routerLinkActive="active" (click)="closeMenu()">PRs</a>
-        <a routerLink="/profile" routerLinkActive="active" (click)="closeMenu()">Profile</a>
+      <nav class="drawer-nav" aria-label="Hoofdmenu">
+        <a routerLink="/week" routerLinkActive="active" (click)="closeMenu()">Vandaag</a>
+        <a routerLink="/program" routerLinkActive="active" (click)="closeMenu()">Weekschema</a>
+        <a routerLink="/prs" routerLinkActive="active" (click)="closeMenu()">Records</a>
+        <a routerLink="/profile" routerLinkActive="active" (click)="closeMenu()">Profiel</a>
       </nav>
-      <button type="button" class="drawer-signout" (click)="logout()">Sign out</button>
+      <button type="button" class="drawer-signout" (click)="logout()">Afmelden</button>
     </aside>
 
     <main class="main">

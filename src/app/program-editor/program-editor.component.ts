@@ -32,8 +32,8 @@ export class ProgramEditorComponent implements OnInit {
   dayLabel = dayLabel;
 
   readonly kinds: { id: ExerciseKind; label: string }[] = [
-    { id: 'strength', label: 'Strength (weights)' },
-    { id: 'cardio', label: 'Cardio (duration)' },
+    { id: 'strength', label: 'Kracht (gewichten)' },
+    { id: 'cardio', label: 'Cardio (duur)' },
   ];
 
   ngOnInit(): void {
@@ -59,7 +59,7 @@ export class ProgramEditorComponent implements OnInit {
 
   exerciseCountLabel(day: DayOfWeek): string {
     const n = this.draft()[day].length;
-    return n === 1 ? '1 exercise' : `${n} exercises`;
+    return n === 1 ? '1 oefening' : `${n} oefeningen`;
   }
 
   addExercise(day: DayOfWeek): void {
@@ -134,9 +134,9 @@ export class ProgramEditorComponent implements OnInit {
     this.busy.set(true);
     try {
       await this.weeklyService.saveProgram(this.draft());
-      this.message.set('Saved. Your week template will repeat every week.');
+      this.message.set('Opgeslagen. Je weekschema herhaalt zich elke week.');
     } catch (e: unknown) {
-      this.message.set(e instanceof Error ? e.message : 'Save failed.');
+      this.message.set(e instanceof Error ? e.message : 'Opslaan mislukt.');
     } finally {
       this.busy.set(false);
     }

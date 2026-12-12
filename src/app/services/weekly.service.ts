@@ -346,7 +346,7 @@ export class WeeklyService {
 
   private requireUid(): string {
     const uid = this.auth.currentUser?.uid;
-    if (!uid) throw new Error('You must be signed in.');
+    if (!uid) throw new Error('Je moet aangemeld zijn.');
     return uid;
   }
 }

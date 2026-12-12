@@ -31,7 +31,7 @@ export class ProfileService {
 
   async saveProfile(input: ProfileSaveInput): Promise<void> {
     const uid = this.auth.currentUser?.uid;
-    if (!uid) throw new Error('You must be signed in to save your profile.');
+    if (!uid) throw new Error('Je moet aangemeld zijn om je profiel op te slaan.');
     await setDoc(
       doc(this.firestore, 'users', uid),
       {

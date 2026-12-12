@@ -39,13 +39,33 @@ export const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'sa
 
 export type DayOfWeek = (typeof DAYS)[number];
 
+const DAY_LABELS_NL: Record<DayOfWeek, string> = {
+  monday: 'Maandag',
+  tuesday: 'Dinsdag',
+  wednesday: 'Woensdag',
+  thursday: 'Donderdag',
+  friday: 'Vrijdag',
+  saturday: 'Zaterdag',
+  sunday: 'Zondag',
+};
+
+const SHORT_DAY_LABELS_NL: Record<DayOfWeek, string> = {
+  monday: 'Ma',
+  tuesday: 'Di',
+  wednesday: 'Wo',
+  thursday: 'Do',
+  friday: 'Vr',
+  saturday: 'Za',
+  sunday: 'Zo',
+};
+
 export function dayLabel(day: DayOfWeek): string {
-  return day.charAt(0).toUpperCase() + day.slice(1);
+  return DAY_LABELS_NL[day];
 }
 
-/** Short label for sliders (e.g. Mon). */
+/** Short label for sliders (e.g. Ma). */
 export function shortDayLabel(day: DayOfWeek): string {
-  return dayLabel(day).slice(0, 3);
+  return SHORT_DAY_LABELS_NL[day];
 }
 
 /** Local calendar weekday for `date` (Mon–Sun model). */

@@ -52,9 +52,9 @@ export class ProfileComponent implements OnInit {
         heightCm: this.heightCm,
         weightKg: this.weightKg,
       });
-      this.message = 'Profile saved.';
+      this.message = 'Profiel opgeslagen.';
     } catch (e: unknown) {
-      this.error = e instanceof Error ? e.message : 'Could not save profile.';
+      this.error = e instanceof Error ? e.message : 'Profiel opslaan mislukt.';
     } finally {
       this.busy = false;
     }

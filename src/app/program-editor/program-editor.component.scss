@@ -98,7 +98,7 @@ h1 {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
   font-family: var(--font-display);
   cursor: pointer;
@@ -224,9 +224,10 @@ li.ex-card {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
+  font-size: 1rem;
 }
 
-.field.compact input[type='number'] {
+.field.compact input {
   width: 100%;
   max-width: 5rem;
 }
@@ -250,13 +251,13 @@ li.ex-card {
 .field input {
   width: 100%;
   padding: 0.55rem 0.75rem;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .notes-field textarea {
   width: 100%;
   padding: 0.55rem 0.75rem;
-  font-size: 0.875rem;
+  font-size: 1rem;
   line-height: 1.45;
   resize: vertical;
   min-height: 3.25rem;

@@ -38,10 +38,10 @@ export class App {
   /** Label for the active main tab (drawer hint + clarity). */
   protected readonly currentRouteLabel = computed(() => {
     const path = this.currentPath() ?? '/';
-    if (path === '/week' || path === '/') return 'Today';
-    if (path.startsWith('/program')) return 'Week template';
-    if (path.startsWith('/prs')) return 'PRs';
-    if (path.startsWith('/profile')) return 'Profile';
+    if (path === '/week' || path === '/') return 'Vandaag';
+    if (path.startsWith('/program')) return 'Weekschema';
+    if (path.startsWith('/prs')) return 'Records';
+    if (path.startsWith('/profile')) return 'Profiel';
     return null;
   });
 
