@@ -112,6 +112,8 @@
               <span class="set-label">Duration</span>
               <input
                 type="number"
+                inputmode="numeric"
+                pattern="[0-9]*"
                 min="0"
                 step="1"
                 [ngModel]="getCardioMinutes(day, ex)"
@@ -143,6 +145,7 @@
                 <span class="set-label">Set {{ si + 1 }}</span>
                 <input
                   type="number"
+                  inputmode="decimal"
                   min="0"
                   step="0.5"
                   [ngModel]="getStrengthWeight(day, ex, si)"
