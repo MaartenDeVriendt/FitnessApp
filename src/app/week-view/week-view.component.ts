@@ -278,7 +278,7 @@ export class WeekViewComponent {
   setStrengthWeight(day: DayOfWeek, ex: ProgramExercise, setIdx: number, value: number | string): void {
     const key = this.draftKey(day, ex.exerciseKey);
     const n = resolvedSetCount(ex);
-    const num = typeof value === 'string' ? parseFloat(value) : value;
+    const num = typeof value === 'string' ? parseFloat(value.replace(',', '.')) : value;
     const v = Number.isFinite(num) ? num : 0;
     this.draft.update((m) => {
       const cur = m[key];
@@ -299,7 +299,7 @@ export class WeekViewComponent {
 
   setCardioMinutes(day: DayOfWeek, ex: ProgramExercise, value: number | string): void {
     const key = this.draftKey(day, ex.exerciseKey);
-    const num = typeof value === 'string' ? parseFloat(value) : value;
+    const num = typeof value === 'string' ? parseFloat(value.replace(',', '.')) : value;
     const minutes = Number.isFinite(num) ? num : 0;
     const cur = this.draft()[key];
     const done = cur?.kind === 'cardio' ? cur.completed : false;
