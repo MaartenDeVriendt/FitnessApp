@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -17,55 +17,56 @@ export class ProfileComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  nickname = '';
-  displayName = '';
-  bio = '';
-  heightCm: number | null = null;
-  weightKg: number | null = null;
+  // Signals, not plain fields: the app runs zoneless, so only signal changes redraw the view.
+  readonly nickname = signal('');
+  readonly displayName = signal('');
+  readonly bio = signal('');
+  readonly heightCm = signal<number | null>(null);
+  readonly weightKg = signal<number | null>(null);
 
-  busy = false;
-  message: string | null = null;
-  error: string | null = null;
+  readonly busy = signal(false);
+  readonly message = signal<string | null>(null);
+  readonly error = signal<string | null>(null);
 
-  emailPreview = '';
+  readonly emailPreview = signal('');
+
+  readonly initials = computed(() => {
+    const src = (this.nickname() || this.displayName() || this.emailPreview() || '?').trim();
+    return src.charAt(0).toUpperCase();
+  });
 
   ngOnInit(): void {
     this.profileService.profile$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((p) => {
         if (!p) return;
-        this.emailPreview = p.email ?? '';
-        this.nickname = p.nickname?.trim() ?? '';
-        this.displayName = p.displayName?.trim() ?? '';
-        this.bio = p.bio?.trim() ?? '';
-        this.heightCm = p.heightCm ?? null;
-        this.weightKg = p.weightKg ?? null;
+        this.emailPreview.set(p.email ?? '');
+        this.nickname.set(p.nickname?.trim() ?? '');
+        this.displayName.set(p.displayName?.trim() ?? '');
+        this.bio.set(p.bio?.trim() ?? '');
+        this.heightCm.set(p.heightCm ?? null);
+        this.weightKg.set(p.weightKg ?? null);
       });
   }
 
   async save(): Promise<void> {
-    this.error = null;
-    this.message = null;
-    this.busy = true;
+    this.error.set(null);
+    this.message.set(null);
+    this.busy.set(true);
     try {
       await this.profileService.saveProfile({
-        nickname: this.nickname,
-        displayName: this.displayName,
-        bio: this.bio,
-        heightCm: this.heightCm,
-        weightKg: this.weightKg,
+        nickname: this.nickname(),
+        displayName: this.displayName(),
+        bio: this.bio(),
+        heightCm: this.heightCm(),
+        weightKg: this.weightKg(),
       });
-      this.message = 'Profiel opgeslagen.';
+      this.message.set('Profiel opgeslagen.');
     } catch (e: unknown) {
-      this.error = e instanceof Error ? e.message : 'Profiel opslaan mislukt.';
+      this.error.set(e instanceof Error ? e.message : 'Profiel opslaan mislukt.');
     } finally {
-      this.busy = false;
+      this.busy.set(false);
     }
-  }
-
-  get initials(): string {
-    const src = (this.nickname || this.displayName || this.emailPreview || '?').trim();
-    return src.charAt(0).toUpperCase();
   }
 
   async logout(): Promise<void> {

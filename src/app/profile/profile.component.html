@@ -1,20 +1,20 @@
 <h1 class="large-title">Profiel</h1>
 
 <div class="identity card">
-  <div class="avatar" aria-hidden="true">{{ initials }}</div>
+  <div class="avatar" aria-hidden="true">{{ initials() }}</div>
   <div class="identity-text">
-    <span class="identity-name">{{ nickname || displayName || 'Jouw profiel' }}</span>
-    @if (emailPreview) {
-      <span class="identity-email">{{ emailPreview }}</span>
+    <span class="identity-name">{{ nickname() || displayName() || 'Jouw profiel' }}</span>
+    @if (emailPreview()) {
+      <span class="identity-email">{{ emailPreview() }}</span>
     }
   </div>
 </div>
 
-@if (message) {
-  <p class="banner ok" role="status">{{ message }}</p>
+@if (message()) {
+  <p class="banner ok" role="status">{{ message() }}</p>
 }
-@if (error) {
-  <p class="banner err" role="alert">{{ error }}</p>
+@if (error()) {
+  <p class="banner err" role="alert">{{ error() }}</p>
 }
 
 <form (ngSubmit)="save()">
@@ -22,18 +22,18 @@
   <div class="group card">
     <label class="row">
       <span class="row-label">Bijnaam</span>
-      <input type="text" name="nickname" [(ngModel)]="nickname" placeholder="Optioneel" maxlength="40" />
+      <input type="text" name="nickname" [ngModel]="nickname()" (ngModelChange)="nickname.set($event)" placeholder="Optioneel" maxlength="40" />
     </label>
     <label class="row">
       <span class="row-label">Naam</span>
-      <input type="text" name="displayName" [(ngModel)]="displayName" placeholder="Optioneel" maxlength="80" />
+      <input type="text" name="displayName" [ngModel]="displayName()" (ngModelChange)="displayName.set($event)" placeholder="Optioneel" maxlength="80" />
     </label>
     <label class="row row-stacked">
       <span class="row-label">Notities</span>
       <textarea
         name="bio"
         rows="3"
-        [(ngModel)]="bio"
+        [ngModel]="bio()" (ngModelChange)="bio.set($event)"
         placeholder="Doelen, blessures om te onthouden, trainingsstijl…"
         maxlength="500"
       ></textarea>
@@ -46,20 +46,20 @@
     <label class="row">
       <span class="row-label">Lengte</span>
       <span class="value-with-unit">
-        <input type="number" inputmode="decimal" name="heightCm" [(ngModel)]="heightCm" min="0" max="300" step="0.1" placeholder="—" />
+        <input type="number" inputmode="decimal" name="heightCm" [ngModel]="heightCm()" (ngModelChange)="heightCm.set($event)" min="0" max="300" step="0.1" placeholder="—" />
         <span class="unit">cm</span>
       </span>
     </label>
     <label class="row">
       <span class="row-label">Gewicht</span>
       <span class="value-with-unit">
-        <input type="number" inputmode="decimal" name="weightKg" [(ngModel)]="weightKg" min="0" max="500" step="0.1" placeholder="—" />
+        <input type="number" inputmode="decimal" name="weightKg" [ngModel]="weightKg()" (ngModelChange)="weightKg.set($event)" min="0" max="500" step="0.1" placeholder="—" />
         <span class="unit">kg</span>
       </span>
     </label>
   </div>
 
-  <button type="submit" class="btn-filled btn-block save" [disabled]="busy">{{ busy ? 'Opslaan…' : 'Profiel opslaan' }}</button>
+  <button type="submit" class="btn-filled btn-block save" [disabled]="busy()">{{ busy() ? 'Opslaan…' : 'Profiel opslaan' }}</button>
 </form>
 
 <div class="group card signout-group">
