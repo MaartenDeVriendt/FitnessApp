@@ -1,53 +1,46 @@
-<h1>Persoonlijke records</h1>
+<h1 class="large-title">Records</h1>
+<p class="page-subtitle">Je beste prestaties over alle weken.</p>
 
-<h2 class="section-title">Kracht</h2>
-<p class="hint">Hoogste gewicht (kg) dat je ooit per set en per oefening logde.</p>
-
-@let strengthRows = records().filter((r) => r.bestKg > 0);
-@if (strengthRows.length === 0) {
-  <p class="empty">Nog geen krachtrecords. Log gewichten bij Vandaag om je geschiedenis op te bouwen.</p>
+<h2 class="section-caption">Kracht</h2>
+@if (strengthGroups().length === 0) {
+  <div class="empty card">
+    <span class="empty-icon" aria-hidden="true">🏋️</span>
+    <p>Nog geen krachtrecords. Log gewichten bij Vandaag om je geschiedenis op te bouwen.</p>
+  </div>
 } @else {
-  <table>
-    <thead>
-      <tr>
-        <th>Oefening</th>
-        <th>Set</th>
-        <th>Beste (kg)</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (r of strengthRows; track r.exerciseKey + '-' + r.setIndex) {
-        <tr>
-          <td>{{ r.exerciseName }}</td>
-          <td>{{ r.setIndex }}</td>
-          <td>{{ r.bestKg }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+  <div class="list">
+    @for (g of strengthGroups(); track g.exerciseKey) {
+      <article class="pr-card card">
+        <div class="pr-head">
+          <h3>{{ g.exerciseName }}</h3>
+          <span class="pr-top">{{ g.topKg }}<small>kg</small></span>
+        </div>
+        <div class="chips">
+          @for (s of g.sets; track s.setIndex) {
+            <span class="chip" [class.top]="s.bestKg === g.topKg">
+              <span class="chip-label">Set {{ s.setIndex }}</span>
+              <span class="chip-value">{{ s.bestKg }} kg</span>
+            </span>
+          }
+        </div>
+      </article>
+    }
+  </div>
 }
 
-<h2 class="section-title">Cardio</h2>
-<p class="hint">Langste duur (minuten) die je ooit per cardio-oefening logde.</p>
-
-@let cardioRows = cardioRecords().filter((r) => r.bestMinutes > 0);
-@if (cardioRows.length === 0) {
-  <p class="empty">Nog geen cardiorecords. Log de duur bij Vandaag voor je cardio-oefeningen.</p>
+<h2 class="section-caption">Cardio</h2>
+@if (cardioRows().length === 0) {
+  <div class="empty card">
+    <span class="empty-icon" aria-hidden="true">🏃</span>
+    <p>Nog geen cardiorecords. Log de duur bij Vandaag voor je cardio-oefeningen.</p>
+  </div>
 } @else {
-  <table>
-    <thead>
-      <tr>
-        <th>Oefening</th>
-        <th>Langste (min)</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (r of cardioRows; track r.exerciseKey) {
-        <tr>
-          <td>{{ r.exerciseName }}</td>
-          <td>{{ r.bestMinutes }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+  <div class="group card">
+    @for (r of cardioRows(); track r.exerciseKey) {
+      <div class="row">
+        <span>{{ r.exerciseName }}</span>
+        <span class="row-value">{{ r.bestMinutes }} min</span>
+      </div>
+    }
+  </div>
 }

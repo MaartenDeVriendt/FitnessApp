@@ -1,18 +1,21 @@
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 import { ProfileService } from '../services/profile.service';
 
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {
   private readonly profileService = inject(ProfileService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   nickname = '';
   displayName = '';
@@ -58,5 +61,15 @@ export class ProfileComponent implements OnInit {
     } finally {
       this.busy = false;
     }
+  }
+
+  get initials(): string {
+    const src = (this.nickname || this.displayName || this.emailPreview || '?').trim();
+    return src.charAt(0).toUpperCase();
+  }
+
+  async logout(): Promise<void> {
+    await this.authService.logout();
+    await this.router.navigateByUrl('/login');
   }
 }

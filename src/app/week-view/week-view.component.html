@@ -1,221 +1,241 @@
-<div class="week-head">
-  <div class="links">
-    <a routerLink="/program" class="btn secondary">Weekschema aanpassen</a>
-    <a routerLink="/prs" class="btn secondary">Records</a>
-  </div>
-</div>
+@let day = selectedDay();
 
-<div class="day-slider-wrap">
-  <button type="button" class="week-arrow" (click)="prevWeek()" aria-label="Vorige week">←</button>
-  <div class="day-strip" #dayStrip role="tablist" aria-label="Kies een dag">
+<header class="page-head">
+  <div class="page-head-text">
+    <h1 class="large-title">{{ dayLabel(day) }}</h1>
+    <p class="page-subtitle">
+      <span>{{ fullDateLabel(day) }}</span>
+      @if (program()[day].length > 0 && hasStartedWorkout(day)) {
+        @switch (saveState(day)) {
+          @case ('pending') {
+            <span class="save-status">· Opslaan…</span>
+          }
+          @case ('saving') {
+            <span class="save-status">· Opslaan…</span>
+          }
+          @case ('saved') {
+            <span class="save-status saved">· Opgeslagen</span>
+          }
+        }
+      }
+    </p>
+  </div>
+  <button
+    type="button"
+    class="icon-btn"
+    [class.active]="showIntro()"
+    [attr.aria-expanded]="showIntro()"
+    aria-label="Uitleg tonen"
+    (click)="toggleIntro()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" />
+    </svg>
+  </button>
+</header>
+
+@if (saveState(day) === 'error') {
+  <button type="button" class="banner err banner-btn" (click)="saveDay(day)">
+    Niet opgeslagen. Tik om opnieuw te proberen.
+  </button>
+}
+
+<section class="week card" aria-label="Kies een dag">
+  <div class="week-nav">
+    <button type="button" class="chev" (click)="prevWeek()" aria-label="Vorige week">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <span class="week-range">{{ weekRangeLabel() }}</span>
+    <button type="button" class="chev" (click)="nextWeek()" aria-label="Volgende week">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+    @if (!isTodaySelected()) {
+      <button type="button" class="btn-plain today-btn" (click)="goToToday()">Vandaag</button>
+    }
+  </div>
+  <div class="day-strip" #dayStrip role="tablist">
     @for (d of days; track d) {
       <button
         type="button"
         class="day-chip"
         role="tab"
         [attr.aria-selected]="selectedDay() === d"
+        [attr.aria-label]="dayLabel(d) + ' ' + chipDateLabel(d)"
         [class.active]="selectedDay() === d"
         [class.today]="isChipToday(d)"
+        [class.has-plan]="program()[d].length > 0"
         [attr.data-day]="d"
         (click)="selectDay(d)"
       >
         <span class="dow">{{ shortDayLabel(d) }}</span>
-        <span class="dom">{{ chipDateLabel(d) }}</span>
+        <span class="dom">{{ dayNumber(d) }}</span>
+        <span class="dot" aria-hidden="true"></span>
       </button>
     }
   </div>
-  <button type="button" class="week-arrow" (click)="nextWeek()" aria-label="Volgende week">→</button>
-</div>
-
-<p class="week-caption">
-  <span class="cap-label">Week</span>
-  <span class="cap-range">{{ weekRangeLabel() }}</span>
-  <button type="button" class="link" (click)="goToToday()">Vandaag</button>
-  <button
-    type="button"
-    class="help-btn"
-    [class.active]="showIntro()"
-    [attr.aria-expanded]="showIntro()"
-    aria-label="Uitleg tonen"
-    (click)="toggleIntro()"
-  >?</button>
-</p>
-
-@let day = selectedDay();
+</section>
 
 @if (showIntro()) {
-  <div class="intro">
+  <div class="intro card">
     <p>
-      Kies een dag in de strook hierboven (standaard <strong>vandaag</strong>), en wissel van week met ← →.
-      Gewichten en cardio worden <strong>automatisch opgeslagen</strong> terwijl je typt.
-      Tik op <strong>Klaar</strong> als je een oefening af hebt: ze schuift naar onderen en de volgende krijgt het label <strong>Volgende</strong>.
-      Bij elke set zie je wat je <strong>vorige week</strong> deed en je <strong>record</strong>.
+      Kies een dag hierboven en wissel van week met de pijltjes. Gewichten en cardio worden
+      <strong>automatisch opgeslagen</strong> terwijl je typt. Vink een oefening af als je klaar bent: ze schuift naar
+      onderen en de volgende staat bovenaan. Bij elke set zie je wat je <strong>vorige week</strong> deed en je
+      <strong>record</strong>.
     </p>
-    <button type="button" class="intro-close" (click)="dismissIntro()">Begrepen</button>
+    <button type="button" class="btn-tinted" (click)="dismissIntro()">Begrepen</button>
   </div>
 }
 
-<section class="day-card">
-  <header>
-    <div class="day-title">
-      <h2>{{ dayLabel(day) }}</h2>
-      <span class="subdate">{{ chipDateLabel(day) }}</span>
-    </div>
-    @if (program()[day].length > 0 && hasStartedWorkout(day)) {
-      @switch (saveState(day)) {
-        @case ('pending') {
-          <span class="save-status pending">Opslaan…</span>
-        }
-        @case ('saving') {
-          <span class="save-status pending">Opslaan…</span>
-        }
-        @case ('saved') {
-          <span class="save-status saved">Opgeslagen ✓</span>
-        }
-        @case ('error') {
-          <button type="button" class="save-status error" (click)="saveDay(day)">
-            Niet opgeslagen · opnieuw
-          </button>
-        }
+@if (program()[day].length === 0) {
+  <div class="empty card">
+    <div class="empty-icon" aria-hidden="true">🛌</div>
+    <h2>Rustdag</h2>
+    <p>Er staan geen oefeningen gepland op {{ dayLabel(day).toLowerCase() }}.</p>
+    <a routerLink="/program" class="btn-tinted">Oefeningen toevoegen</a>
+  </div>
+} @else if (!hasStartedWorkout(day)) {
+  <div class="gate card">
+    <p class="gate-eyebrow">{{ plannedExerciseLabel(day) }}</p>
+    <h2 class="gate-title">Klaar om te trainen?</h2>
+    <ul class="gate-list">
+      @for (ex of program()[day]; track ex.exerciseKey) {
+        <li>
+          <span>{{ ex.name || 'Naamloze oefening' }}</span>
+          <span class="gate-meta">
+            {{ resolvedExerciseKind(ex) === 'cardio' ? 'Cardio' : resolvedSetCount(ex) + ' sets' }}
+          </span>
+        </li>
       }
+    </ul>
+    <button type="button" class="btn-filled btn-block" (click)="startWorkout(day)">Start training</button>
+  </div>
+} @else {
+  @let progress = dayProgress(day);
+  <div
+    class="progress card"
+    role="progressbar"
+    [attr.aria-valuenow]="progress.done"
+    aria-valuemin="0"
+    [attr.aria-valuemax]="progress.total"
+  >
+    <div class="progress-text">
+      <span class="progress-count">{{ progress.done }}<span>/{{ progress.total }}</span></span>
+      <span class="progress-label">
+        {{ progress.done === progress.total ? 'Training voltooid 💪' : 'oefeningen klaar' }}
+      </span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" [style.width.%]="progress.total ? (progress.done / progress.total) * 100 : 0"></div>
+    </div>
+  </div>
+
+  @let sortedEx = exercisesSortedForDay(day);
+  @let splitIdx = firstCompletedSortIndex(sortedEx, day);
+  @for (ex of sortedEx; track ex.exerciseKey; let i = $index) {
+    @if (splitIdx >= 0 && i === splitIdx) {
+      <h2 class="section-caption">Klaar</h2>
     }
-  </header>
-
-  @if (program()[day].length === 0) {
-    <p class="empty-day">Geen oefeningen op {{ dayLabel(day).toLowerCase() }}. Voeg ze toe via <a routerLink="/program">Weekschema aanpassen</a>.</p>
-  } @else if (!hasStartedWorkout(day)) {
-    <div class="workout-gate">
-      <p class="gate-eyebrow">Je bent er</p>
-      <h3 class="gate-title">Klaar voor {{ dayLabel(day).toLowerCase() }}?</h3>
-      <p class="gate-lead">
-        Focus op deze sessie. Zodra je start, zie je je volledige plan: oefeningen, sets en logboek.
-      </p>
-      <p class="gate-count">{{ plannedExerciseLabel(day) }} gepland.</p>
-      <button type="button" class="gate-start" (click)="startWorkout(day)">Start training</button>
-    </div>
-  } @else {
-    @let progress = dayProgress(day);
-    <div class="progress" role="progressbar" [attr.aria-valuenow]="progress.done" aria-valuemin="0" [attr.aria-valuemax]="progress.total">
-      <div class="progress-text">
-        <span><strong>{{ progress.done }}</strong> / {{ progress.total }} oefeningen klaar</span>
-        @if (progress.done === progress.total) {
-          <span class="progress-done">Training voltooid 💪</span>
-        }
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" [style.width.%]="progress.total ? (progress.done / progress.total) * 100 : 0"></div>
-      </div>
-    </div>
-
-    @let sortedEx = exercisesSortedForDay(day);
-    @let splitIdx = firstCompletedSortIndex(sortedEx, day);
-    @for (ex of sortedEx; track ex.exerciseKey; let i = $index) {
-      @if (splitIdx > 0 && i === splitIdx) {
-        <div class="completed-divider" role="separator" aria-label="Voltooide oefeningen">Klaar</div>
-      }
-      <div class="exercise-block" [class.exercise-done]="isExerciseComplete(day, ex)">
-        <div class="exercise-head">
-          <div class="exercise-title-row">
-            <div class="title-stack">
-              <h3>{{ ex.name }}</h3>
-              <div class="title-meta">
-                @if (isNextUp(day, ex)) {
-                  <span class="next-pill" aria-hidden="true">Volgende</span>
-                }
-                @if (resolvedExerciseKind(ex) === 'cardio') {
-                  <span class="kind-pill cardio">Cardio</span>
-                }
-              </div>
-            </div>
-            <button
-              type="button"
-              class="complete-btn"
-              [class.is-complete]="isExerciseComplete(day, ex)"
-              [attr.aria-pressed]="isExerciseComplete(day, ex)"
-              (click)="toggleExerciseComplete(day, ex)"
-            >
-              {{ isExerciseComplete(day, ex) ? 'Klaar ✓' : 'Klaar' }}
-            </button>
-          </div>
-          @if (ex.notes?.trim()) {
-            <p class="ex-notes">{{ ex.notes }}</p>
+    <article
+      class="ex-card card"
+      [class.done]="isExerciseComplete(day, ex)"
+      [class.next]="isNextUp(day, ex)"
+    >
+      <div class="ex-head">
+        <div class="ex-title">
+          @if (isNextUp(day, ex)) {
+            <span class="next-label">Volgende</span>
+          }
+          <h3>{{ ex.name }}</h3>
+          @if (resolvedExerciseKind(ex) === 'cardio') {
+            <span class="kind-label">Cardio</span>
           }
         </div>
-        @if (resolvedExerciseKind(ex) === 'cardio') {
-          @let lastMin = lastWeekCardioMinutes(day, ex.exerciseKey);
-          @let bestMin = bestCardioMinutes(day, ex.exerciseKey);
-          @let curMin = getCardioMinutes(day, ex);
-          <div class="cardio-block">
-            <div class="set-col" [class.is-pr]="curMin != null && bestMin != null && curMin > bestMin">
-              <span class="set-label">Duur</span>
-              <div class="input-row">
+        <button
+          type="button"
+          class="check"
+          [class.on]="isExerciseComplete(day, ex)"
+          [attr.aria-pressed]="isExerciseComplete(day, ex)"
+          [attr.aria-label]="isExerciseComplete(day, ex) ? 'Markeer als niet klaar' : 'Markeer als klaar'"
+          (click)="toggleExerciseComplete(day, ex)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg>
+        </button>
+      </div>
+
+      @if (ex.notes?.trim()) {
+        <p class="ex-notes">{{ ex.notes }}</p>
+      }
+
+      @if (resolvedExerciseKind(ex) === 'cardio') {
+        @let lastMin = lastWeekCardioMinutes(day, ex.exerciseKey);
+        @let bestMin = bestCardioMinutes(day, ex.exerciseKey);
+        @let curMin = getCardioMinutes(day, ex);
+        <div class="sets-grid">
+          <div class="set" [class.is-pr]="curMin != null && bestMin != null && curMin > bestMin">
+            <span class="set-label">Duur</span>
+            <div class="input-wrap">
+              <input
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                autocomplete="off"
+                [placeholder]="lastMin ?? '0'"
+                [ngModel]="curMin"
+                (ngModelChange)="setCardioMinutes(day, ex, $event)"
+              />
+              <span class="unit">min</span>
+            </div>
+            @if (curMin != null && bestMin != null && curMin > bestMin) {
+              <span class="pr-badge">🏆 Nieuw record</span>
+            } @else if (lastMin != null || bestMin != null) {
+              <span class="hint">
+                @if (lastMin != null) {
+                  <span>vorige {{ lastMin }}</span>
+                }
+                @if (bestMin != null) {
+                  <span class="hint-pr">PR {{ bestMin }}</span>
+                }
+              </span>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="sets-grid">
+          @for (si of setIndexes(ex); track si) {
+            @let lastKg = lastWeekSetKg(day, ex.exerciseKey, si);
+            @let bestKg = bestEverSetKg(day, ex.exerciseKey, si);
+            @let curKg = getStrengthWeight(day, ex, si);
+            <div class="set" [class.is-pr]="curKg != null && bestKg != null && curKg > bestKg">
+              <span class="set-label">Set {{ si + 1 }}</span>
+              <div class="input-wrap">
                 <input
                   type="text"
-                  inputmode="numeric"
-                  pattern="[0-9]*"
+                  inputmode="decimal"
                   autocomplete="off"
-                  [placeholder]="lastMin ?? '0'"
-                  [ngModel]="curMin"
-                  (ngModelChange)="setCardioMinutes(day, ex, $event)"
+                  [placeholder]="lastKg ?? '0'"
+                  [ngModel]="curKg"
+                  (ngModelChange)="setStrengthWeight(day, ex, si, $event)"
                 />
-                <span class="unit">min</span>
+                <span class="unit">kg</span>
               </div>
-              @if (curMin != null && bestMin != null && curMin > bestMin) {
+              @if (curKg != null && bestKg != null && curKg > bestKg) {
                 <span class="pr-badge">🏆 Nieuw record</span>
-              } @else if (lastMin != null || bestMin != null) {
+              } @else if (lastKg != null || bestKg != null) {
                 <span class="hint">
-                  @if (lastMin != null) {
-                    <span class="hint-last">vorige <strong>{{ lastMin }}</strong></span>
+                  @if (lastKg != null) {
+                    <span>vorige {{ lastKg }}</span>
                   }
-                  @if (lastMin != null && bestMin != null) {
-                    <span class="sep">·</span>
-                  }
-                  @if (bestMin != null) {
-                    <span class="hint-pr">PR <strong>{{ bestMin }}</strong></span>
+                  @if (bestKg != null) {
+                    <span class="hint-pr">PR {{ bestKg }}</span>
                   }
                 </span>
               }
             </div>
-          </div>
-        } @else {
-          <div class="sets-grid">
-            @for (si of setIndexes(ex); track si) {
-              @let lastKg = lastWeekSetKg(day, ex.exerciseKey, si);
-              @let bestKg = bestEverSetKg(day, ex.exerciseKey, si);
-              @let curKg = getStrengthWeight(day, ex, si);
-              <div class="set-col" [class.is-pr]="curKg != null && bestKg != null && curKg > bestKg">
-                <span class="set-label">Set {{ si + 1 }}</span>
-                <div class="input-row">
-                  <input
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    [placeholder]="lastKg ?? '0'"
-                    [ngModel]="curKg"
-                    (ngModelChange)="setStrengthWeight(day, ex, si, $event)"
-                  />
-                  <span class="unit">kg</span>
-                </div>
-                @if (curKg != null && bestKg != null && curKg > bestKg) {
-                  <span class="pr-badge">🏆 Nieuw record</span>
-                } @else if (lastKg != null || bestKg != null) {
-                  <span class="hint">
-                    @if (lastKg != null) {
-                      <span class="hint-last">vorige <strong>{{ lastKg }}</strong></span>
-                    }
-                    @if (lastKg != null && bestKg != null) {
-                      <span class="sep">·</span>
-                    }
-                    @if (bestKg != null) {
-                      <span class="hint-pr">PR <strong>{{ bestKg }}</strong></span>
-                    }
-                  </span>
-                }
-              </div>
-            }
-          </div>
-        }
-      </div>
-    }
+          }
+        </div>
+      }
+    </article>
   }
-</section>
+}

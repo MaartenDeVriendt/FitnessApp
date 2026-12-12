@@ -1,100 +1,121 @@
-<div class="head">
-  <h1>Weekschema aanpassen</h1>
-  <a routerLink="/week" class="back">← Terug</a>
-</div>
+<h1 class="large-title">Weekschema</h1>
+<p class="page-subtitle">Je plan herhaalt zich elke week.</p>
 
-<p class="hint">
-  Kies een <strong>dag</strong> om het plan van die dag aan te passen. Voeg <strong>kracht</strong>oefeningen toe met een aantal sets, of <strong>cardio</strong> waarvan je de duur logt op
-  <a routerLink="/week">Vandaag</a>.
-</p>
-
-@if (message()) {
-  <p class="msg" role="status">{{ message() }}</p>
-}
-
-<div class="day-picker-bar">
-  <button type="button" class="day-nav" (click)="prevEditorDay()" aria-label="Vorige dag">←</button>
-  <label class="day-picker">
-    <span class="picker-label-text">Dag</span>
-    <select [ngModel]="selectedDay()" (ngModelChange)="onSelectDay($event)">
-      @for (d of days; track d) {
-        <option [ngValue]="d">{{ dayLabel(d) }} · {{ exerciseCountLabel(d) }}</option>
+<div class="segmented days" role="tablist" aria-label="Kies een dag">
+  @for (d of days; track d) {
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="selectedDay() === d"
+      [attr.aria-label]="dayLabel(d)"
+      [class.active]="selectedDay() === d"
+      (click)="onSelectDay(d)"
+    >
+      {{ shortDayLabel(d) }}
+      @if (draft()[d].length > 0) {
+        <span class="day-dot" aria-hidden="true"></span>
       }
-    </select>
-  </label>
-  <button type="button" class="day-nav" (click)="nextEditorDay()" aria-label="Volgende dag">→</button>
+    </button>
+  }
 </div>
 
 @let day = selectedDay();
 
-<section class="day">
-    <div class="day-head">
-      <h2>{{ dayLabel(day) }}</h2>
-    </div>
-    @if (draft()[day].length === 0) {
-      <p class="empty">Rustdag, of voeg hieronder oefeningen toe.</p>
-    } @else {
-      <ul>
-        @for (ex of draft()[day]; track ex.exerciseKey) {
-          <li class="ex-card" [id]="'program-ex-' + ex.exerciseKey">
-            <div class="ex-row">
-              <label class="field grow">
-                <span class="field-label">Naam</span>
-                <input
-                  type="text"
-                  [ngModel]="ex.name"
-                  (ngModelChange)="updateName(day, ex.exerciseKey, $event)"
-                  placeholder="bv. Squat of Loopband"
-                />
-              </label>
-              <button type="button" class="remove" (click)="removeExercise(day, ex.exerciseKey)">Verwijderen</button>
-            </div>
-            <div class="opts-row">
-              <label class="field compact">
-                <span class="field-label">Soort</span>
-                <select
-                  [ngModel]="ex.kind === 'cardio' ? 'cardio' : 'strength'"
-                  (ngModelChange)="updateKind(day, ex.exerciseKey, $event)"
+<h2 class="section-caption">{{ dayLabel(day) }} · {{ exerciseCountLabel(day) }}</h2>
+
+@if (draft()[day].length === 0) {
+  <div class="empty card">
+    <p>Rustdag. Voeg een oefening toe om deze dag te plannen.</p>
+  </div>
+} @else {
+  <ul class="ex-list">
+    @for (ex of draft()[day]; track ex.exerciseKey; let i = $index) {
+      <li class="ex-card card" [id]="'program-ex-' + ex.exerciseKey">
+        <div class="ex-row">
+          <span class="ex-index">{{ i + 1 }}</span>
+          <input
+            type="text"
+            class="name-input"
+            aria-label="Naam van de oefening"
+            [ngModel]="ex.name"
+            (ngModelChange)="updateName(day, ex.exerciseKey, $event)"
+            placeholder="Naam, bv. Squat of Loopband"
+          />
+          <button
+            type="button"
+            class="remove"
+            aria-label="Oefening verwijderen"
+            (click)="removeExercise(day, ex.exerciseKey)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+          </button>
+        </div>
+
+        <div class="row">
+          <span class="row-label">Soort</span>
+          <div class="segmented kind">
+            @for (k of kinds; track k.id) {
+              <button
+                type="button"
+                [class.active]="(ex.kind === 'cardio' ? 'cardio' : 'strength') === k.id"
+                (click)="updateKind(day, ex.exerciseKey, k.id)"
+              >
+                {{ k.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (ex.kind !== 'cardio') {
+          <div class="row">
+            <span class="row-label">Sets</span>
+            <div class="stepper">
+              <span class="stepper-value">{{ ex.setCount ?? 3 }}</span>
+              <div class="stepper-btns">
+                <button
+                  type="button"
+                  aria-label="Een set minder"
+                  [disabled]="(ex.setCount ?? 3) <= 1"
+                  (click)="updateSetCount(day, ex.exerciseKey, (ex.setCount ?? 3) - 1)"
                 >
-                  @for (k of kinds; track k.id) {
-                    <option [ngValue]="k.id">{{ k.label }}</option>
-                  }
-                </select>
-              </label>
-              @if (ex.kind !== 'cardio') {
-                <label class="field compact">
-                  <span class="field-label">Sets</span>
-                  <input
-                    type="text"
-                    inputmode="numeric"
-                    pattern="[0-9]*"
-                    min="1"
-                    max="12"
-                    step="1"
-                    [ngModel]="ex.setCount ?? 3"
-                    (ngModelChange)="updateSetCount(day, ex.exerciseKey, $event)"
-                  />
-                </label>
-              }
+                  −
+                </button>
+                <button
+                  type="button"
+                  aria-label="Een set meer"
+                  [disabled]="(ex.setCount ?? 3) >= 12"
+                  (click)="updateSetCount(day, ex.exerciseKey, (ex.setCount ?? 3) + 1)"
+                >
+                  +
+                </button>
+              </div>
             </div>
-            <label class="field notes-field">
-              <span class="field-label">Notities</span>
-              <textarea
-                rows="2"
-                [ngModel]="ex.notes ?? ''"
-                (ngModelChange)="updateNotes(day, ex.exerciseKey, $event)"
-                placeholder="Optioneel: tempo, hartslag…"
-              ></textarea>
-            </label>
-          </li>
+          </div>
         }
-      </ul>
+
+        <textarea
+          class="notes"
+          rows="1"
+          aria-label="Notities"
+          [ngModel]="ex.notes ?? ''"
+          (ngModelChange)="updateNotes(day, ex.exerciseKey, $event)"
+          placeholder="Notities (optioneel): tempo, hartslag…"
+        ></textarea>
+      </li>
     }
-    <div class="day-actions">
-      <button type="button" class="add-exercise" (click)="addExercise(day)">+ Oefening toevoegen</button>
-    </div>
-</section>
+  </ul>
+}
+
+<button type="button" class="add-exercise" (click)="addExercise(day)">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></svg>
+  Oefening toevoegen
+</button>
 
 <div class="footer">
-  <button type="button" class="save" [disabled]="busy()" (click)="save()">{{ busy() ? 'Opslaan…' : 'Schema opslaan' }}</button>
+  @if (message()) {
+    <p class="banner" [class.ok]="!messageIsError()" [class.err]="messageIsError()" role="status">{{ message() }}</p>
+  }
+  <button type="button" class="btn-filled btn-block" [disabled]="busy()" (click)="save()">
+    {{ busy() ? 'Opslaan…' : 'Schema opslaan' }}
+  </button>
 </div>

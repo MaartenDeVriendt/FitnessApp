@@ -1,6 +1,5 @@
 import { afterNextRender, Component, DestroyRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { WeeklyService } from '../services/weekly.service';
 import {
@@ -9,11 +8,11 @@ import {
   type ProgramExercise,
   type WeeklyProgram,
 } from '../models/weekly.models';
-import { DAYS, dayLabel, dayOfWeekFromDate, type DayOfWeek } from '../weekly/weekly-utils';
+import { DAYS, dayLabel, dayOfWeekFromDate, shortDayLabel, type DayOfWeek } from '../weekly/weekly-utils';
 
 @Component({
   selector: 'app-program-editor',
-  imports: [RouterLink, FormsModule],
+  imports: [FormsModule],
   templateUrl: './program-editor.component.html',
   styleUrl: './program-editor.component.scss',
 })
@@ -25,15 +24,17 @@ export class ProgramEditorComponent implements OnInit {
   draft = signal<WeeklyProgram>(structuredClone(EMPTY_WEEKLY_PROGRAM));
   busy = signal(false);
   message = signal<string | null>(null);
+  messageIsError = signal(false);
   /** Which weekday is shown in the editor (dropdown + prev/next). */
   selectedDay = signal<DayOfWeek>(dayOfWeekFromDate(new Date()));
 
   readonly days = DAYS;
   dayLabel = dayLabel;
+  shortDayLabel = shortDayLabel;
 
   readonly kinds: { id: ExerciseKind; label: string }[] = [
-    { id: 'strength', label: 'Kracht (gewichten)' },
-    { id: 'cardio', label: 'Cardio (duur)' },
+    { id: 'strength', label: 'Kracht' },
+    { id: 'cardio', label: 'Cardio' },
   ];
 
   ngOnInit(): void {
@@ -131,11 +132,13 @@ export class ProgramEditorComponent implements OnInit {
 
   async save(): Promise<void> {
     this.message.set(null);
+    this.messageIsError.set(false);
     this.busy.set(true);
     try {
       await this.weeklyService.saveProgram(this.draft());
       this.message.set('Opgeslagen. Je weekschema herhaalt zich elke week.');
     } catch (e: unknown) {
+      this.messageIsError.set(true);
       this.message.set(e instanceof Error ? e.message : 'Opslaan mislukt.');
     } finally {
       this.busy.set(false);

@@ -282,6 +282,22 @@ export class WeekViewComponent {
     });
   }
 
+  dayNumber(day: DayOfWeek): number {
+    return dateForWeekday(this.weekMonday(), day).getDate();
+  }
+
+  fullDateLabel(day: DayOfWeek): string {
+    return dateForWeekday(this.weekMonday(), day).toLocaleDateString('nl-BE', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
+  isTodaySelected(): boolean {
+    return this.isChipToday(this.selectedDay());
+  }
+
   isChipToday(day: DayOfWeek): boolean {
     return formatLocalDate(dateForWeekday(this.weekMonday(), day)) === formatLocalDate(new Date());
   }

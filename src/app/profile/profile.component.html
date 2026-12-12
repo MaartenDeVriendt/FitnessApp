@@ -1,59 +1,67 @@
-<div class="head">
-  <h1>Profiel</h1>
-  <a routerLink="/week" class="back">← Terug</a>
+<h1 class="large-title">Profiel</h1>
+
+<div class="identity card">
+  <div class="avatar" aria-hidden="true">{{ initials }}</div>
+  <div class="identity-text">
+    <span class="identity-name">{{ nickname || displayName || 'Jouw profiel' }}</span>
+    @if (emailPreview) {
+      <span class="identity-email">{{ emailPreview }}</span>
+    }
+  </div>
 </div>
 
-<p class="hint">
-  Je <strong>bijnaam</strong> verschijnt linksboven. De andere velden zijn optioneel en worden alleen in je eigen profiel bewaard.
-</p>
-
-@if (emailPreview) {
-  <p class="email-line">
-    <span class="label">E-mailadres</span>
-    <span class="value">{{ emailPreview }}</span>
-    <span class="lock">(van je aanmelding)</span>
-  </p>
-}
-
 @if (message) {
-  <p class="msg ok" role="status">{{ message }}</p>
+  <p class="banner ok" role="status">{{ message }}</p>
 }
 @if (error) {
-  <p class="msg err" role="alert">{{ error }}</p>
+  <p class="banner err" role="alert">{{ error }}</p>
 }
 
-<form (ngSubmit)="save()" class="form">
-  <label class="field">
-    <span class="field-label">Bijnaam</span>
-    <input type="text" name="nickname" [(ngModel)]="nickname" placeholder="Hoe de app je begroet" maxlength="40" />
-  </label>
-
-  <label class="field">
-    <span class="field-label">Naam</span>
-    <input type="text" name="displayName" [(ngModel)]="displayName" placeholder="Volledige naam (optioneel)" maxlength="80" />
-  </label>
-
-  <label class="field">
-    <span class="field-label">Over jou</span>
-    <textarea
-      name="bio"
-      rows="3"
-      [(ngModel)]="bio"
-      placeholder="Doelen, blessures om te onthouden, trainingsstijl…"
-      maxlength="500"
-    ></textarea>
-  </label>
-
-  <div class="row-2">
-    <label class="field">
-      <span class="field-label">Lengte (cm)</span>
-      <input type="number" inputmode="decimal" name="heightCm" [(ngModel)]="heightCm" min="0" max="300" step="0.1" placeholder="—" />
+<form (ngSubmit)="save()">
+  <h2 class="section-caption">Over jou</h2>
+  <div class="group card">
+    <label class="row">
+      <span class="row-label">Bijnaam</span>
+      <input type="text" name="nickname" [(ngModel)]="nickname" placeholder="Optioneel" maxlength="40" />
     </label>
-    <label class="field">
-      <span class="field-label">Lichaamsgewicht (kg)</span>
-      <input type="number" inputmode="decimal" name="weightKg" [(ngModel)]="weightKg" min="0" max="500" step="0.1" placeholder="—" />
+    <label class="row">
+      <span class="row-label">Naam</span>
+      <input type="text" name="displayName" [(ngModel)]="displayName" placeholder="Optioneel" maxlength="80" />
+    </label>
+    <label class="row row-stacked">
+      <span class="row-label">Notities</span>
+      <textarea
+        name="bio"
+        rows="3"
+        [(ngModel)]="bio"
+        placeholder="Doelen, blessures om te onthouden, trainingsstijl…"
+        maxlength="500"
+      ></textarea>
+    </label>
+  </div>
+  <p class="section-footnote">Je bijnaam staat bovenaan in de app.</p>
+
+  <h2 class="section-caption">Lichaam</h2>
+  <div class="group card">
+    <label class="row">
+      <span class="row-label">Lengte</span>
+      <span class="value-with-unit">
+        <input type="number" inputmode="decimal" name="heightCm" [(ngModel)]="heightCm" min="0" max="300" step="0.1" placeholder="—" />
+        <span class="unit">cm</span>
+      </span>
+    </label>
+    <label class="row">
+      <span class="row-label">Gewicht</span>
+      <span class="value-with-unit">
+        <input type="number" inputmode="decimal" name="weightKg" [(ngModel)]="weightKg" min="0" max="500" step="0.1" placeholder="—" />
+        <span class="unit">kg</span>
+      </span>
     </label>
   </div>
 
-  <button type="submit" class="save" [disabled]="busy">{{ busy ? 'Opslaan…' : 'Profiel opslaan' }}</button>
+  <button type="submit" class="btn-filled btn-block save" [disabled]="busy">{{ busy ? 'Opslaan…' : 'Profiel opslaan' }}</button>
 </form>
+
+<div class="group card signout-group">
+  <button type="button" class="signout" (click)="logout()">Afmelden</button>
+</div>
